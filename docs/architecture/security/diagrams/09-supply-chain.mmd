@@ -1,0 +1,24 @@
+%% 09 Supply Chain - supply-chain-controls.md
+flowchart TB
+    subgraph ZMGMT[Z-MGMT Operator 개발 PC]
+        src[Source 저장소<br/>.gitignore · Secret Scan CTRL-SECRET-001 · 003]
+        deps[uv.lock · pubspec.lock<br/>취약점 검사 CTRL-SUPPLY-001]
+        base[Base Image Tag + Digest<br/>CTRL-SUPPLY-002]
+        build[build-package.ps1<br/>보안 회귀 Suite CTRL-SUPPLY-007]
+        pkg[Release Package<br/>sha256sums · 허용 목록 CTRL-SUPPLY-003]
+        appbuild[App 빌드<br/>평문 금지·권한 검사 CTRL-CLIENT-004 · 005<br/>App Secret Scan CTRL-SECRET-004]
+    end
+    subgraph HOST[Host]
+        verify[sha256sum -c<br/>Test Verification Record 확인 CTRL-SUPPLY-004]
+        deploy[compose up<br/>env_file 주입 CTRL-SECRET-002]
+    end
+    adp[[App Distribution Platform<br/>서명 Key · 2단계 인증 CTRL-SECRET-009]]
+
+    src --> build
+    deps --> build
+    base --> build
+    build --> pkg
+    pkg -->|SSH Host Key 고정 CTRL-SUPPLY-005| verify
+    verify --> deploy
+    src --> appbuild
+    appbuild --> adp

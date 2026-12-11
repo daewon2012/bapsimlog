@@ -1,0 +1,36 @@
+%% 01 Security Context - threat-analysis.md, data-flow.md
+flowchart TB
+    attacker([외부 공격자<br/>Stuffing · 열거 · 대량 요청])
+    malUser([악의적 User<br/>IDOR · AI 비용 남용])
+    thief([기기 탈취자])
+    insider([Credential 유출된 Operator 경로])
+    user([User])
+    operator([Operator])
+    browser([Browser])
+
+    subgraph TB0[TB-01 Internet - 신뢰 안 함]
+        mobile[mobile<br/>CTRL-CLIENT-001 ~ 009]
+    end
+    subgraph TBS[TB-02 Server System 경계]
+        system[밥심로그 Server System<br/>edge · api · worker · db]
+    end
+    subgraph TBX[TB-03 외부 제공자]
+        ai[[AI Food Recognition Service]]
+        idp[[SNS Identity Provider]]
+        mail[[Email 시스템]]
+    end
+    backup[[Backup 저장소]]
+
+    user --> mobile
+    user --> browser
+    mobile -->|HTTPS 443 /api/v1| system
+    browser -->|HTTPS 443 /web · /.well-known| system
+    operator -->|SSH 관리 접근| system
+    attacker -.->|/api/v1 인증 전 API| system
+    malUser -.->|인증 후 API| system
+    thief -.->|기기 저장소| mobile
+    insider -.->|SSH · Secret| system
+    system -->|사진·텍스트 최소화 HTTPS| ai
+    system -->|ID Token 검증 · 연결 해제 HTTPS| idp
+    system -->|SMTP STARTTLS| mail
+    system -.->|암호화 Backup| backup

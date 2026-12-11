@@ -1,0 +1,26 @@
+%% 05 Authentication - Login Session 갱신·폐기 - identity-access-design.md
+sequenceDiagram
+    participant M as mobile Dio Interceptor
+    participant FD as FD: Middleware
+    participant ABR as ABR: RefreshSession
+    participant DB as db
+
+    M->>FD: API 요청 (Bearer)
+    FD-->>M: 401 SESSION_EXPIRED
+    M->>M: 갱신 1회로 단일화 (CTRL-CLIENT-003)
+    M->>FD: POST /api/v1/login-sessions/refresh (갱신 Credential Body)
+    FD->>FD: Rate Limit 6/분 (CTRL-APP-008)
+    FD->>ABR: 명령
+    ABR->>DB: HMAC 조회 + 행 잠금 (CTRL-AUTH-004)
+    alt 직전 값 재제시 (재사용)
+        ABR->>DB: Session REVOKED + AUDIT-AUTH-006
+        ABR-->>M: 401 AUTHENTICATION_REQUIRED
+        M->>M: Credential·상태 삭제 (CTRL-CLIENT-002)
+    else 만료 · REVOKED · Account 비 ACTIVE
+        ABR-->>M: 401 AUTHENTICATION_REQUIRED
+    else 유효
+        ABR->>DB: 새 값 HMAC 저장, 이전 값 보관, 30일 Sliding
+        ABR-->>M: 200 새 Credential (no-store)
+        M->>FD: 원요청 1회 재전송
+    end
+    Note over M,DB: Logout · 재설정 · Account Deletion · 긴급 무효화 → Session REVOKED (CTRL-AUTH-005)

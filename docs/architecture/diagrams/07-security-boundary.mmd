@@ -1,0 +1,44 @@
+%% 07 Security Boundary 개요 - security-overview.md (Zone 이름 : docs/security/network-security.md)
+flowchart TB
+    subgraph ZPUB[Z-PUB Public]
+        mobile[mobile]
+        browser([Browser])
+    end
+    subgraph HOST[Host - Docker Compose 1대]
+        subgraph ZEDGE[Z-EDGE Public Entry Point]
+            edge[edge]
+        end
+        subgraph ZAPP[Z-APP Application Zone]
+            api[api]
+            worker[worker]
+        end
+        subgraph ZDATA[Z-DATA Data Zone]
+            db[(db)]
+            photos[(meal-photos)]
+        end
+    end
+    subgraph ZEXT[Z-EXT External Integration]
+        ai[[AI Food Recognition Service]]
+        idp[[SNS Identity Provider]]
+        mail[[Email 시스템]]
+    end
+    subgraph ZMGMT[Z-MGMT Management]
+        operator([Operator 개발 PC])
+    end
+    subgraph ZBACKUP[Z-BACKUP Backup Storage]
+        backup[(Backup)]
+    end
+
+    mobile -->|외부 진입점 HTTPS| edge
+    browser -->|외부 진입점 HTTPS| edge
+    edge --> api
+    api --> db
+    api --> photos
+    worker --> db
+    worker --> photos
+    api -->|Outbound| ai
+    api -->|Outbound| idp
+    api -->|Outbound| mail
+    worker -->|Outbound| idp
+    operator -->|관리 접근 SSH| HOST
+    db -.->|암호화 Backup| backup

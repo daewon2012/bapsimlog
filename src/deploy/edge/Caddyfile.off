@@ -1,0 +1,18 @@
+# EDGE_TLS_MODE=off : Test·Stage 내부망 HTTP (EXC-SEC-001). TLS 없음.
+{
+	admin localhost:2019
+	auto_https off
+	http_port 8080
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 60s
+		}
+	}
+}
+
+import /etc/caddy/common.caddy
+
+:8080 {
+	import app_routes
+}

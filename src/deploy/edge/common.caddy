@@ -1,0 +1,63 @@
+# Edge 공통 규칙 (zone-design.md 4절). Caddyfile.<EDGE_TLS_MODE>가 import 한다.
+# 전달 경로 허용 목록, 요청 크기 상한, 보안 Header, 출처·요청 ID, Access Log(Query 제외)
+
+(security_headers) {
+	header {
+		-Server
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Content-Security-Policy "default-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+	}
+}
+
+(proxy_api) {
+	reverse_proxy api:8000 {
+		# Client가 보낸 값과 합치지 않고 연결 IP로 덮어쓴다 (CTRL-NET-009)
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Request-Id {http.request.uuid}
+		transport http {
+			response_header_timeout 45s
+		}
+	}
+}
+
+(access_log) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri regexp "\?.*$" ""
+				request>headers>Authorization delete
+				request>headers>Cookie delete
+			}
+		}
+	}
+}
+
+(app_routes) {
+	import security_headers
+	import access_log
+
+	@upload path /api/v1/meal-recording-drafts /api/v1/meal-recording-drafts/*/meal-photo
+	@allowed path /api/v1/* /health /web/* /.well-known/assetlinks.json /.well-known/apple-app-site-association
+
+	handle @upload {
+		request_body {
+			max_size 6MB
+		}
+		import proxy_api
+	}
+	handle @allowed {
+		request_body {
+			max_size 64KB
+		}
+		import proxy_api
+	}
+	# /docs, /redoc, /openapi.json 포함 그 밖은 404 (CTRL-NET-007)
+	handle {
+		respond 404
+	}
+}

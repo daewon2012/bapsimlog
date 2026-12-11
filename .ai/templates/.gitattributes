@@ -1,0 +1,10 @@
+# 줄바꿈 통일: 저장소에는 LF로 저장하고, Windows 전용 Script만 CRLF로 Checkout 한다.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+*.png binary
+*.jpg binary
+*.ico binary
+*.pyc binary

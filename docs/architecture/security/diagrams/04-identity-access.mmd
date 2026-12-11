@@ -1,0 +1,33 @@
+%% 04 Identity · Access - identity-access-design.md
+flowchart TB
+    user([User])
+    operator([Operator])
+    subgraph mobileApp[mobile]
+        store[보안 저장소<br/>CTRL-CLIENT-001]
+        interceptor[Dio Interceptor<br/>CTRL-CLIENT-003]
+    end
+    subgraph apiSvc[api]
+        fdmw[FD: Middleware<br/>Rate Limit CTRL-APP-008 · App 버전 CTRL-APP-017]
+        authdep[IA: 인증 의존성<br/>CTRL-AUTH-001 · 003 · 007]
+        ctrl[IA: Controller<br/>DTO 검증 CTRL-APP-001 · 003]
+        abr[ABR: Use Case<br/>RequesterContext CTRL-AUTHZ-001<br/>상태 CTRL-AUTHZ-004 · 한도 CTRL-AUTHZ-006]
+        repo[IA: Repository<br/>account_id 조건 CTRL-AUTHZ-002]
+        audit[IA: Audit Gateway<br/>CTRL-LOG-001]
+    end
+    db[(db<br/>Session HMAC CTRL-AUTH-002)]
+    hostAuth[Host OS 인증 · SSH<br/>CTRL-AUTH-025]
+    ops[Operator CLI<br/>CTRL-AUTHZ-007 · CTRL-LOG-005]
+
+    user --> store
+    store --> interceptor
+    interceptor -->|Bearer 사용 Credential| fdmw
+    fdmw --> authdep
+    authdep -->|Session 조회| db
+    authdep --> ctrl
+    ctrl --> abr
+    abr --> repo
+    abr --> audit
+    repo --> db
+    operator --> hostAuth
+    hostAuth --> ops
+    ops -->|운영 조회 계정 SELECT| db

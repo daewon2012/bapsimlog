@@ -1,0 +1,32 @@
+%% 06 Authorization - Account Deletion - identity-access-design.md, data-protection-design.md
+sequenceDiagram
+    actor U as User
+    participant M as mobile
+    participant ABR as ABR: DeleteAccount
+    participant DB as db
+    participant W as worker
+    participant P as SNS Identity Provider
+
+    U->>M: Account Deletion
+    M->>ABR: POST /api/v1/accounts/me/reauthentications (비밀번호 또는 같은 SNS)
+    ABR->>ABR: 실패 제한 (CTRL-AUTH-014) · sub 일치 확인
+    alt 재인증 실패
+        ABR-->>M: 401 + Audit
+    else 성공
+        ABR->>DB: Grant Hash 저장 5분 · Session 묶음 (CTRL-AUTH-019)
+        ABR-->>M: Grant
+        M->>ABR: POST /api/v1/accounts/me/deletion (Grant)
+        alt Grant 없음·만료·재사용·다른 Session
+            ABR-->>M: 401 REAUTHENTICATION_REQUIRED
+        else 유효
+            ABR->>DB: 한 Transaction : DELETING + 전체 Session REVOKED + Audit + Job (CTRL-DATA-005)
+            ABR-->>M: 202
+            M->>M: 기기 데이터 삭제 (CTRL-CLIENT-002)
+            W->>DB: Module별 purge · 사진 삭제
+            W->>P: SNS 연결 해제
+            alt Apple·Google 영구 실패 · 재료 없음
+                W->>DB: Cleanup Task NEEDS_OPERATOR (CTRL-AUTHZ-008)
+            end
+            W->>DB: Account 제거 + Deletion Record (ID·일시만)
+        end
+    end

@@ -1,0 +1,14 @@
+# Image Build Context = src/ (build-package.ps1). 허용 목록 방식 : 필요한 것만 포함한다 (CTRL-SECRET-003).
+# env 파일, Secret, SSH 설정, 배포 패키지는 Image에 들어가지 않는다.
+*
+!backend/
+!.build/
+backend/tests/
+backend/.venv/
+**/__pycache__/
+**/*.pyc
+**/env.*
+**/.env*
+**/*.local
+**/*.key
+**/*.p8

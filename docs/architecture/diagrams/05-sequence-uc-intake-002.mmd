@@ -1,0 +1,23 @@
+%% 05 Sequence UC-INTAKE-002 Monthly Eating Habit Review - data-architecture.md 6절, WA-07
+sequenceDiagram
+    actor User
+    participant FD as mobile FD (fl_chart · table_calendar)
+    participant MIA as mobile IA/ABR
+    participant edge
+    participant CTRL as api IA (intake Router)
+    participant UC as api ABR (GetMonthlyEatingHabit)
+    participant EBR as api EBR (Monthly 계산)
+    participant RP as api IA (Read Port Gateway)
+    participant db
+
+    User->>FD: 월간 화면 열기 / 월 이동
+    MIA->>edge: GET /api/v1/monthly-eating-habits/{yyyy-mm}
+    edge->>CTRL: 전달
+    CTRL->>UC: accountId, month (한 달 범위만 허용)
+    UC->>RP: 월 범위 Meal Date별 합계 · 식사 일시
+    RP->>db: meal Schema 집계 Query
+    UC->>RP: 월 범위 날짜별 적용 Goal
+    RP->>db: profile Schema 조회
+    UC->>EBR: Daily 추이 · 목표 달성일 · Macro Ratio · Meal Time Slot 분포 · 달력 표시
+    CTRL-->>MIA: 200 Monthly Eating Habit
+    MIA-->>FD: 차트 · 달력 표시

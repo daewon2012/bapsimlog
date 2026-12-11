@@ -1,0 +1,44 @@
+%% 02 Security Zones - zone-design.md (Zone 이름·배치 : docs/architecture/diagrams/07-security-boundary.mmd)
+flowchart TB
+    subgraph ZPUB[Z-PUB Public]
+        mobile[mobile<br/>CTRL-CLIENT-004 평문 금지]
+        browser([Browser])
+    end
+    subgraph HOST[Host - Docker Compose 1대<br/>CTRL-NET-003 방화벽 Default Deny · CTRL-NET-012]
+        subgraph ZEDGE[Z-EDGE Public Entry Point]
+            edge[edge<br/>443 · 80 만 게시 CTRL-NET-001<br/>TLS·HSTS CTRL-NET-005<br/>경로 허용 목록 CTRL-NET-007<br/>크기·시간 CTRL-NET-008]
+        end
+        subgraph ZAPP[Z-APP Application Zone - front · back Network]
+            api[api 8000 미게시<br/>CTRL-AUTH-001 · CTRL-APP-008<br/>CTRL-NET-011 Container 보안]
+            worker[worker<br/>CTRL-NET-011]
+        end
+        subgraph ZDATA[Z-DATA Data Zone - back internal CTRL-NET-002]
+            db[(db 5432 미게시<br/>CTRL-AUTH-022 계정 분리)]
+            photos[(meal-photos<br/>CTRL-APP-014)]
+        end
+    end
+    subgraph ZEXT[Z-EXT External Integration]
+        ai[[AI Food Recognition Service]]
+        idp[[SNS Identity Provider]]
+        mail[[Email 시스템]]
+    end
+    subgraph ZMGMT[Z-MGMT Management]
+        operator([Operator 개발 PC<br/>CTRL-SUPPLY-006])
+    end
+    subgraph ZBACKUP[Z-BACKUP Backup Storage]
+        backup[(Backup<br/>CTRL-DATA-007 · 008)]
+    end
+
+    mobile -->|HTTPS 443| edge
+    browser -->|HTTPS 443 · 80은 /web 308 전환| edge
+    edge -->|front · X-Forwarded-For 덮어쓰기 CTRL-NET-009| api
+    api -->|back · scram-sha-256| db
+    api --> photos
+    worker --> db
+    worker --> photos
+    api -->|HTTPS 설정 주소만 CTRL-NET-010 · CTRL-AUTH-023| ai
+    api -->|HTTPS| idp
+    api -->|SMTP STARTTLS| mail
+    worker -->|HTTPS 연결 해제| idp
+    operator -->|SSH 22 허용 출처만 CTRL-NET-004| HOST
+    db -.->|암호화 Backup| backup

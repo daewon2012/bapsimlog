@@ -1,0 +1,40 @@
+%% 04 Components backend - application-architecture.md 3.1절, common-foundation.md
+flowchart TB
+    subgraph backend[backend]
+        subgraph FD[FD - infrastructure / main]
+            http[FastAPI App · Middleware<br/>Request ID · Rate Limit · App 버전]
+            sched[worker Scheduler]
+            dbdrv[SQLAlchemy Engine · Table 정의 · UoW]
+            sdk[Anthropic SDK · httpx · SMTP · Pillow · 파일 System]
+        end
+        subgraph IA[IA - adapters]
+            ctrl[HTTP Router · DTO · Presenter<br/>identity · profile · meal · intake]
+            web[Web 안내 페이지 View]
+            jobh[Background Job Handler]
+            repo[Repository Gateway]
+            extgw[FoodRecognition · SNS · Mail · Storage Gateway]
+        end
+        subgraph ABR[ABR - application]
+            uc[Use Case<br/>SaveMealRecord · RecognizeFood · GetDailyIntake 등]
+            ports{{Port<br/>Repository · FoodRecognitionPort · QuotaPort<br/>MealPhotoStoragePort · MailSenderPort · SnsTokenVerifierPort}}
+            common{{공통 Port<br/>Clock · IdGenerator · UnitOfWork · AuditRecorder · JobQueue}}
+        end
+        subgraph EBR[EBR - domain]
+            agg[Aggregate<br/>Account · MealRecord · MealRecordingDraft · MealPhoto · DailyRecognitionUsage · DailyCalorieGoal]
+            vo[Value Object · Domain Event<br/>Nutrition · RecognitionResult · MealDateTime]
+        end
+    end
+    http --> ctrl
+    http --> web
+    sched --> jobh
+    ctrl --> uc
+    web --> uc
+    jobh --> uc
+    uc --> agg
+    agg --> vo
+    uc --> ports
+    uc --> common
+    repo -.implements.-> ports
+    extgw -.implements.-> ports
+    repo --> dbdrv
+    extgw --> sdk

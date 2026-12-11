@@ -1,0 +1,28 @@
+# EDGE_TLS_MODE=internal : Test·Stage에서 Caddy 내부 CA 인증서로 HTTPS (선택). HSTS 없음.
+{
+	admin localhost:2019
+	http_port 8080
+	https_port 8443
+	auto_https disable_redirects
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 60s
+		}
+	}
+}
+
+import /etc/caddy/common.caddy
+
+{$EDGE_SITE_ADDRESS} {
+	tls internal {
+		protocols tls1.2 tls1.3
+	}
+	import app_routes
+}
+
+http://{$EDGE_SITE_ADDRESS} {
+	@web path /web/* /.well-known/*
+	redir @web https://{host}{uri} 308
+	respond 400
+}

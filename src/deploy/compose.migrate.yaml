@@ -1,0 +1,25 @@
+# Schema 변경 1회 실행 서비스 (운영 설계 TASK-00000012 runbook-schema-migration.md에서만 사용).
+# 배포 Script(release.sh)는 이 파일을 쓰지 않는다. 사용 예 (Host, {DEPLOY_DIR}):
+#   docker-compose -p bapsimlog -f compose.yaml -f compose.migrate.yaml run --rm migrate
+services:
+  migrate:
+    image: ${BACKEND_IMAGE:?BACKEND_IMAGE is required}:${APP_VERSION:?APP_VERSION is required}
+    command: ["python", "-m", "bapsimlog.main.migrate"]
+    user: "${APP_UID:?APP_UID is required}:${APP_UID}"
+    env_file:
+      - .env
+      - secrets/migrate.secrets.env
+    environment:
+      DB_HOST: db
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - back
+    depends_on:
+      db:
+        condition: service_healthy

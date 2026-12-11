@@ -1,0 +1,25 @@
+%% 08 Monitoring - monitoring-design.md
+flowchart TB
+    subgraph HOST[Host]
+        edge[edge<br/>Access Log Query·Authorization 제외]
+        api[api<br/>AuditRecorder CTRL-LOG-001<br/>structlog Masking CTRL-LOG-004]
+        worker[worker<br/>Job 실패 Audit]
+        db[(db<br/>platform.audit INSERT · SELECT만 CTRL-LOG-002)]
+        cron[Cron 15분 · 일일<br/>ops security-report CTRL-LOG-006]
+        oplog[operations.jsonl<br/>CTRL-LOG-005]
+    end
+    ext[외부 확인<br/>공개 Health · 인증서 만료]
+    mail[[Email 시스템]]
+    operator([Operator])
+    resp[대응 수단<br/>긴급 Session 무효화 · 출처 차단 · AI Cap<br/>CTRL-LOG-008]
+
+    api -->|보안 이벤트 · 같은 Transaction| db
+    worker --> db
+    edge -->|Log| cron
+    api -->|Log| cron
+    db -->|운영 조회 계정| cron
+    cron -->|MON-01 ~ 17 충족 · 1시간 1회| mail
+    ext -->|실패| mail
+    mail -->|ALERT_MAIL_TO 경보 CTRL-LOG-007| operator
+    operator --> resp
+    resp --> oplog

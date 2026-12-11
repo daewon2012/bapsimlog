@@ -1,0 +1,25 @@
+%% 01 System Context - system-context.md
+flowchart TB
+    user([User])
+    operator([Operator])
+    browser([Browser])
+    system[밥심로그<br/>S1 App + Server System]
+    ai[[AI Food Recognition Service]]
+    idp[[SNS Identity Provider<br/>Google · Apple · Kakao]]
+    mail[[Email 시스템]]
+    adp[[App Distribution Platform]]
+    os[[기기 OS 기능<br/>카메라 · 사진 선택기 · 보안 저장소]]
+    backup[[Backup 저장소]]
+
+    user -->|식사 기록 · 현황 확인| system
+    user -->|Email Link 열기| browser
+    browser -->|Web 안내 페이지 HTTPS| system
+    system -->|음식 인식 요청 HTTPS| ai
+    system -->|SNS 로그인 · ID Token 검증 · 연결 해제| idp
+    system -->|인증 · 재설정 메일 SMTP TLS| mail
+    mail -->|메일 전달| user
+    system -->|촬영 · 앨범 · Credential 보관| os
+    operator -->|SSH / scp 배포 · 운영| system
+    operator -->|내부 테스트 빌드 업로드| adp
+    adp -->|App 설치| user
+    system -.->|암호화 Backup| backup

@@ -1,0 +1,5 @@
+# make-ssh.ps1 outputs: local key copies and SSH config backups
+config/*.key
+config/*.key.pub
+config/ssh_config.backup-*
+config/.make-ssh-*/

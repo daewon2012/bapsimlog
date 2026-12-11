@@ -1,0 +1,32 @@
+%% 06 Authorization - Food Recognition (비용 기능 한도) - identity-access-design.md
+sequenceDiagram
+    actor U as User
+    participant FD as FD: Middleware
+    participant ABR as ABR: RecognizeFood
+    participant Q as ABR: QuotaPort
+    participant AI as AI Food Recognition Service
+    participant DB as db
+
+    U->>FD: POST /api/v1/meal-recording-drafts/{draftId}/recognition + Idempotency-Key
+    FD->>FD: 인증 · Rate Limit 5/분 (CTRL-AUTH-003 · CTRL-APP-008)
+    FD->>ABR: 명령 (RequesterContext)
+    ABR->>DB: Draft 소유 확인 (CTRL-AUTHZ-002)
+    ABR->>Q: 예약 (Account 하루 한도 · Daily AI Call Cap) (CTRL-AUTHZ-006)
+    alt 같은 Idempotency-Key 재전송
+        Q-->>ABR: 이전 결과 (이중 차감 없음, CTRL-APP-016)
+        ABR-->>U: 200 이전 결과
+    else 한도 초과
+        Q->>DB: AUDIT-SEC-001
+        ABR-->>U: 429 RECOGNITION_LIMIT_EXCEEDED
+    else 예약 성공
+        ABR->>AI: 재인코딩 사진만, 식별자 없음 (CTRL-DATA-003 · CTRL-AUTH-023)
+        AI-->>ABR: 응답
+        ABR->>ABR: Schema·범위 검증 (CTRL-APP-010)
+        alt 성공
+            ABR->>Q: 확정
+            ABR-->>U: 200 Recognition Result
+        else 실패·Timeout·범위 밖
+            ABR->>Q: 반환
+            ABR-->>U: 인식 실패 안내
+        end
+    end

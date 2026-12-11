@@ -1,0 +1,31 @@
+%% 05 Authentication - User Email Login - identity-access-design.md
+sequenceDiagram
+    actor U as User
+    participant M as mobile
+    participant FD as FD: Middleware
+    participant ABR as ABR: EmailLogin
+    participant H as FD: Password Hasher
+    participant DB as db
+
+    U->>M: Email · 비밀번호
+    M->>FD: POST /api/v1/auth/email-logins
+    FD->>FD: 출처 Rate Limit (CTRL-APP-008)
+    FD->>ABR: 명령 (IA DTO 검증 후)
+    ABR->>ABR: Email 정규화 (CTRL-AUTH-010)
+    ABR->>DB: 실패 카운터 확인 (CTRL-AUTH-014)
+    alt 잠금 중
+        ABR-->>M: 429 일반 안내 + AUDIT-SEC-002
+    else
+        ABR->>DB: Account 조회
+        ABR->>H: Argon2id 검증 (없으면 dummy_verify) (CTRL-AUTH-012)
+        alt 불일치 또는 없는 Email
+            ABR->>DB: 실패 카운터 + Audit
+            ABR-->>M: 401 INVALID_CREDENTIALS (CTRL-AUTH-013)
+        else 일치 · PENDING_VERIFICATION
+            ABR-->>M: 403 EMAIL_NOT_VERIFIED (Session 없음, CTRL-AUTH-020)
+        else 일치 · ACTIVE
+            ABR->>H: needs_rehash 확인
+            ABR->>DB: 카운터 0 · Session HMAC 저장 (CTRL-AUTH-002) + Audit
+            ABR-->>M: 200 Credential (no-store)
+        end
+    end

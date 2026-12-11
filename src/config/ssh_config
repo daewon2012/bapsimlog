@@ -1,0 +1,11 @@
+# Project SSH config. Tools/setup-ssh/make-ssh.ps1 adds or updates Host blocks here; ~/.ssh/config is not used.
+# Use with: ssh -F src/config/ssh_config <alias>
+#
+# A server that does not allow key login is marked password-only; make-ssh.ps1 refuses such an alias:
+# Host my-password-server
+#     HostName server.example.com
+#     Port 22
+#     User deploy
+#     PubkeyAuthentication no
+#     IdentityFile none
+#     UserKnownHostsFile "<project>/src/config/known_hosts"

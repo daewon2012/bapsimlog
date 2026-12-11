@@ -1,0 +1,36 @@
+%% 02 Containers - application-architecture.md, deployment-architecture.md
+flowchart TB
+    user([User])
+    browser([Browser])
+    operator([Operator])
+    subgraph system[밥심로그]
+        mobile[mobile<br/>S1 App · Flutter 3.32.0]
+        subgraph serversystem[Server System - Host 1대 Docker Compose]
+            edge[edge<br/>Caddy · TLS · 크기 제한]
+            subgraph backend[backend - Python 3.14 · FastAPI]
+                api[api<br/>REST API · Web 안내 페이지]
+                worker[worker<br/>배경 처리 · 정리]
+            end
+            db[(db<br/>PostgreSQL 18.7)]
+            photos[(meal-photos<br/>파일 Volume)]
+        end
+    end
+    ai[[AI Food Recognition Service]]
+    idp[[SNS Identity Provider]]
+    mail[[Email 시스템]]
+
+    user --> mobile
+    user --> browser
+    mobile -->|REST JSON / HTTPS| edge
+    browser -->|HTML Form / HTTPS| edge
+    edge -->|HTTP 내부 Network| api
+    api -->|SQL| db
+    worker -->|SQL · Job SKIP LOCKED| db
+    api -->|JPEG 저장 · 제공| photos
+    worker -->|정리 삭제| photos
+    api -->|HTTPS Vendor SDK - Adapter| ai
+    mobile -->|SNS SDK - ID Token| idp
+    api -->|JWKS · 연결 해제 HTTPS| idp
+    worker -->|연결 해제 재시도 HTTPS| idp
+    api -->|SMTP TLS| mail
+    operator -->|SSH / scp Release Package| serversystem

@@ -1,0 +1,23 @@
+%% 05 Authentication - Operator 관리 접근 - identity-access-design.md
+sequenceDiagram
+    actor O as Operator
+    participant PC as Operator 개발 PC
+    participant FW as Host 방화벽
+    participant SSH as Host sshd
+    participant CLI as Operator CLI (Host)
+    participant DB as db
+
+    O->>PC: 운영 Script 실행 (--env)
+    PC->>PC: stage·pub는 대화형 확인 / --confirm-env (CTRL-SECRET-011)
+    PC->>FW: SSH 22
+    alt 허용 출처 아님 (CTRL-NET-003 · 004)
+        FW-->>PC: 차단
+    else 허용
+        FW->>SSH: 연결
+        SSH->>SSH: Host Key 고정 확인 · 개인 계정 Key 인증 · Root 금지 (CTRL-AUTH-025 · CTRL-SUPPLY-005)
+        SSH->>CLI: 명령 (목적·대상 인자)
+        CLI->>CLI: 인자 누락 시 거부 (CTRL-AUTHZ-007)
+        CLI->>DB: 운영 조회 계정 SELECT 또는 관리 명령
+        CLI->>CLI: operations.jsonl 기록 (CTRL-LOG-005)
+        CLI-->>PC: 결과 (Secret Mask, CTRL-SECRET-005)
+    end

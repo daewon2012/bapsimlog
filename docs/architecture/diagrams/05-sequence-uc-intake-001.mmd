@@ -1,0 +1,25 @@
+%% 05 Sequence UC-INTAKE-001 Daily Intake Review - data-architecture.md 6절
+sequenceDiagram
+    actor User
+    participant FD as mobile FD
+    participant MIA as mobile IA/ABR
+    participant edge
+    participant CTRL as api IA (intake Router)
+    participant UC as api ABR (GetDailyIntake)
+    participant EBR as api EBR (DailyIntake 계산)
+    participant RP as api IA (Read Port Gateway)
+    participant db
+
+    User->>FD: 홈 열기 / 날짜 선택
+    MIA->>edge: GET /api/v1/daily-intakes/{date} (Bearer, X-Time-Zone)
+    edge->>CTRL: 전달
+    CTRL->>CTRL: Session 확인 → RequesterContext
+    CTRL->>UC: accountId, date
+    UC->>RP: 해당 Meal Date의 Meal Record 합계 재료 조회
+    RP->>db: meal Schema 조회 (account_id, meal_date Index)
+    UC->>RP: 그 날짜에 적용되는 Daily Calorie Goal
+    RP->>db: profile Schema 조회
+    UC->>EBR: 합계 · 목표 대비 · Macro 일부 미입력 표시 계산
+    CTRL-->>MIA: 200 Daily Intake (Meal Record 목록 포함)
+    MIA-->>FD: View State 표시
+    Note over CTRL,db: 외부 시스템 호출 없음 → AI·SNS·메일 장애와 무관 (QA-014)

@@ -1,0 +1,29 @@
+%% 03 Data Flow - data-flow.md
+flowchart TB
+    subgraph ZPUB[Z-PUB]
+        mobile[mobile<br/>CTRL-CLIENT-007 EXIF 제거]
+        browser([Browser])
+    end
+    subgraph HOST[Host]
+        edge[edge<br/>CTRL-NET-005]
+        api[api<br/>CTRL-APP-001 · 012 · 013]
+        worker[worker<br/>CTRL-DATA-004]
+        db[(db<br/>R · C · I 등급)]
+        photos[(meal-photos<br/>C 등급)]
+    end
+    ai[[AI Food Recognition Service]]
+    idp[[SNS Identity Provider]]
+    mail[[Email 시스템]]
+    backup[(Backup)]
+
+    mobile -->|R Credential · C 식사·사진 / TLS DF-01 ~ 08| edge
+    browser -->|R Email Link token · 비밀번호 / TLS DF-09 ~ 11| edge
+    edge -->|front Network 평문 내부| api
+    api -->|R Hash만 · C 식사 / back| db
+    api -->|C 재인코딩 사진| photos
+    api -->|C 사진·텍스트만, 식별자 없음 / TLS DF-13 CTRL-DATA-003| ai
+    api -->|ID Token 검증 / TLS DF-14| idp
+    api -->|P Email · R Link / STARTTLS DF-15| mail
+    worker -->|연결 해제 / TLS DF-16| idp
+    worker -->|파기 DF-18 ~ 20| db
+    db -.->|암호화 dump DF-21 CTRL-DATA-007| backup

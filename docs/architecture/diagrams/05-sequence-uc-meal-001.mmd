@@ -1,0 +1,52 @@
+%% 05 Sequence UC-MEAL-001 Meal Recording - application-architecture.md 5절, data-architecture.md 4.2 / 4.3절, ADR-008, ADR-009
+sequenceDiagram
+    actor User
+    participant FD as mobile FD (Screen · Plugin · Dio)
+    participant MIA as mobile IA/ABR (Presenter · Use Case · Gateway)
+    participant edge
+    participant CTRL as api IA (meal Router)
+    participant UC as api ABR (meal Use Case)
+    participant Q as api ABR (quota QuotaPort)
+    participant EBR as api EBR (Draft · MealRecord)
+    participant GW as api IA (Gateway)
+    participant db
+    participant photos as meal-photos
+    participant ai as AI Food Recognition Service
+
+    User->>FD: 촬영 / 앨범 선택 후 사용 확정
+    FD->>MIA: 사진 (HEIC·PNG·JPEG)
+    MIA->>FD: 긴 변 1,600px JPEG 변환 요청
+    MIA->>edge: POST /api/v1/meal-recording-drafts (multipart, ≤5MB)
+    edge->>CTRL: 크기 확인 후 전달
+    CTRL->>UC: StartMealRecording(requester, photo)
+    UC->>GW: 검증·메타데이터 제거·저장 (MealPhotoStoragePort)
+    GW->>photos: 임시 이름 기록 → Rename
+    UC->>EBR: Draft 시작, Meal Photo TEMPORARY
+    UC->>GW: UoW Commit
+    GW->>db: Draft · Meal Photo INSERT
+    CTRL-->>MIA: 201 draftId
+    MIA->>edge: POST /drafts/{id}/recognition (Idempotency-Key, X-Time-Zone)
+    edge->>CTRL: 전달
+    CTRL->>UC: RecognizeFood
+    UC->>Q: reserve (조건부 UPDATE, 사용+예약 수가 한도 미만일 때만)
+    Q->>db: Tx-A Commit
+    alt 한도 도달
+        UC-->>CTRL: RECOGNITION_LIMIT_REACHED (Direct Entry 가능)
+    else 예약 성공
+        UC->>GW: FoodRecognitionPort.recognize (Transaction 밖, ≤30초)
+        GW->>ai: JPEG + 고정 지시, 구조화 출력
+        ai-->>GW: Food Item 목록
+        GW->>GW: Schema·범위 검증, Recognition Result 변환 (ACL)
+        UC->>EBR: Draft에 결과 반영, 합계 계산 (Server)
+        UC->>Q: settle (성공 → used+1)
+        UC->>GW: UoW Commit
+        CTRL-->>MIA: Recognition Result (Calorie · Macro, 추정값)
+    end
+    User->>FD: Food Item 확인·수정 후 저장
+    MIA->>edge: POST /drafts/{id}/save
+    edge->>CTRL: 전달
+    CTRL->>UC: SaveMealRecord
+    UC->>GW: 한 Transaction
+    GW->>db: Draft 잠금 · MealRecord INSERT (source_draft_id UNIQUE) · Meal Photo TEMPORARY→ATTACHED · Draft SAVED · COMMIT
+    CTRL-->>MIA: 201 Meal Record (재요청 시 같은 Meal Record)
+    MIA-->>FD: 홈 Daily Intake 갱신

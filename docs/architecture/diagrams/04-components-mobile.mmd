@@ -1,0 +1,35 @@
+%% 04 Components mobile - application-architecture.md 3.2절
+flowchart TB
+    subgraph mobile[mobile]
+        subgraph FD[FD - ui / infrastructure / app]
+            screens[Widget · Screen · GoRouter<br/>S1 Camera-first Minimal]
+            dio[Dio Client · Interceptor<br/>Credential · 갱신 단일화 · App 버전]
+            plugins[camera · image_picker · flutter_image_compress<br/>SNS SDK · app_links]
+            secure[flutter_secure_storage]
+            l10n[ARB 지역화 리소스]
+        end
+        subgraph IA[IA - adapters]
+            presenter[화면 Presenter<br/>Riverpod Notifier · View State]
+            apigw[API Gateway · DTO<br/>identity · profile · meal · intake]
+            devgw[Device Gateway<br/>사진 · 이미지 변환 · Session 보관 · SNS 로그인]
+        end
+        subgraph ABR[ABR - application]
+            uc[Client Use Case<br/>로그인 · 식사 기록 진행 · Session 갱신 · 현황 조회]
+            ports{{Port<br/>AuthApiPort · MealApiPort · IntakeApiPort<br/>SessionStorePort · PhotoSourcePort · ImageConverterPort · SnsSignInPort}}
+        end
+        subgraph EBR[EBR - domain]
+            model[표시 · 입력 검증 규칙<br/>Nutrition · Meal Date · Meal Time Slot]
+        end
+    end
+    backend[backend]
+    screens --> presenter
+    presenter --> uc
+    uc --> model
+    uc --> ports
+    apigw -.implements.-> ports
+    devgw -.implements.-> ports
+    apigw --> dio
+    devgw --> plugins
+    devgw --> secure
+    screens --> l10n
+    dio -->|REST / HTTPS| backend

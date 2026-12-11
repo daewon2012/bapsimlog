@@ -1,0 +1,32 @@
+# EDGE_TLS_MODE=acme : Pub 공인 인증서 자동 발급·갱신 (SEC-SECRET-009, CTRL-NET-005)
+# Container는 8080/8443에서 Listen하고 Host 80/443이 연결된다 (비 Root, 추가 Capability 없음).
+{
+	admin localhost:2019
+	http_port 8080
+	https_port 8443
+	auto_https disable_redirects
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 60s
+		}
+	}
+}
+
+import /etc/caddy/common.caddy
+
+{$EDGE_SITE_ADDRESS} {
+	tls {
+		protocols tls1.2 tls1.3
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	import app_routes
+}
+
+# 평문 HTTP : /web/*, /.well-known/* 만 HTTPS로 308 전환, /api/*·/health 등은 400 (Credential 평문 재전송 방지)
+# ACME HTTP-01 Challenge는 Caddy가 먼저 처리한다.
+http://{$EDGE_SITE_ADDRESS} {
+	@web path /web/* /.well-known/*
+	redir @web https://{host}{uri} 308
+	respond 400
+}

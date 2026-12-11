@@ -1,0 +1,29 @@
+%% 06 Authorization - Meal Record 조회·수정·Meal Photo - identity-access-design.md
+sequenceDiagram
+    actor U as User
+    participant FD as FD: Middleware
+    participant IA as IA: MealController
+    participant ABR as ABR: Meal Use Case
+    participant R as IA: Repository
+    participant DB as db
+
+    U->>FD: GET·PATCH·DELETE /api/v1/meal-records/{mealRecordId} + Bearer
+    FD->>FD: Rate Limit · App 버전 (CTRL-APP-008 · 017)
+    FD->>IA: 인증 의존성 (CTRL-AUTH-003)
+    alt Session 무효 · Account 비 ACTIVE
+        IA-->>U: 401 (CTRL-AUTHZ-004)
+    else 유효
+        IA->>IA: UUID Parse · DTO 검증 · 금지 Field 422 (CTRL-APP-001 · 003)
+        IA->>ABR: 명령 (RequesterContext) (CTRL-AUTHZ-001)
+        ABR->>R: 조회 (id AND account_id) (CTRL-AUTHZ-002)
+        R->>DB: SELECT
+        alt 없음 또는 다른 Account
+            ABR->>R: 존재 확인 Boolean
+            ABR->>DB: AUDIT-AUTHZ-001 (다른 Account일 때)
+            ABR-->>U: 404 같은 응답 (CTRL-AUTHZ-003)
+        else 소유
+            ABR->>ABR: EBR 규칙·version 확인 (CTRL-APP-002)
+            ABR->>DB: 변경 (account_id 조건)
+            ABR-->>U: 200 (no-store, 사진은 api Stream CTRL-AUTHZ-005)
+        end
+    end

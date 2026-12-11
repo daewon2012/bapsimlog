@@ -1,0 +1,38 @@
+%% 05 Sequence UC-MEAL-003 Meal Record Correction - data-architecture.md 5절, ADR-009
+sequenceDiagram
+    actor User
+    participant FD as mobile FD
+    participant MIA as mobile IA/ABR
+    participant edge
+    participant CTRL as api IA (meal Router)
+    participant UC as api ABR (CorrectMealRecord)
+    participant Q as api ABR (quota QuotaPort)
+    participant EBR as api EBR (MealRecord)
+    participant GW as api IA (Gateway)
+    participant db
+    participant ai as AI Food Recognition Service
+
+    User->>FD: Food Item 종류·양 또는 식사 일시 수정
+    MIA->>edge: PATCH /api/v1/meal-records/{id} (version, Idempotency-Key)
+    edge->>CTRL: 전달
+    CTRL->>UC: 요청자 Account ID + 변경 내용
+    UC->>GW: 소유 확인 조회 (account_id 조건)
+    GW->>db: SELECT
+    alt 다른 Account 또는 없음
+        CTRL-->>MIA: 404 RESOURCE_NOT_FOUND
+    else 종류·양 변경 (AI 재계산 필요)
+        UC->>Q: reserve
+        UC->>GW: FoodRecognitionPort.estimate (텍스트)
+        GW->>ai: 음식 이름·양
+        ai-->>GW: Calorie · Macro
+        UC->>Q: settle
+    end
+    UC->>EBR: 변경 적용, 합계·Meal Date 재계산
+    UC->>GW: UPDATE ... WHERE id=? AND version=?
+    GW->>db: 조건부 UPDATE
+    alt 0행
+        CTRL-->>MIA: 409 MEAL_RECORD_VERSION_CONFLICT
+        MIA-->>FD: 최신 값 다시 불러오기 안내
+    else 1행
+        CTRL-->>MIA: 200 Meal Record (version+1)
+    end

@@ -1,0 +1,31 @@
+%% 06 Deployment - deployment-architecture.md
+flowchart TB
+    subgraph devpc[개발 PC - Windows · Docker 29.8.1 · Compose v2]
+        build[build-package.ps1<br/>회귀 테스트 · Image Build · tar.gz · sha256]
+        sandbox[sandbox Compose<br/>env.sandbox · mailpit · Fake AI]
+        envs[env.test / env.stage / env.pub<br/>+ env.*.local Secret]
+    end
+    subgraph testhost[Test Host - 내부망 · Compose 1.29.2]
+        t_edge[edge] --> t_api[api]
+        t_api --> t_db[(db)]
+        t_worker[worker] --> t_db
+    end
+    subgraph stagehost[Stage Host - 내부망 · Compose 1.29.2]
+        s_stack[edge · api · worker · db]
+    end
+    subgraph pubhost[Pub Host - 외부 HTTPS · 가정 Ubuntu 24.04]
+        p_edge[edge<br/>443 · 80 게시 · ACME] --> p_api[api]
+        p_api --> p_db[(db)]
+        p_worker[worker] --> p_db
+        p_data[(data 디렉터리<br/>pgdata · meal-photos · edge-data)]
+    end
+    backup[(Backup 저장소)]
+    mobile[mobile<br/>Play 내부 테스트 · TestFlight]
+
+    build -->|1 scp Release Package · 2 ssh release env.test| testhost
+    build -->|Verification Record 후 scp · ssh release env.pub| pubhost
+    build -->|필요 시 scp · ssh release env.stage| stagehost
+    envs -.->|.env · 서비스별 Secret 파일 생성| testhost
+    envs -.-> pubhost
+    p_db -.->|암호화 Backup| backup
+    mobile -->|HTTPS| p_edge

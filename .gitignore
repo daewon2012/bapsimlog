@@ -1,0 +1,20 @@
+# AI template: Secret / 생성물
+Tools/setup-ssh/.env
+src/env.*.local
+*.bak
+__pycache__/
+src/config/*.key
+src/config/*.key.pub
+src/config/*.key.old-*
+src/config/ssh_config.backup-*
+src/config/.make-ssh-*/
+# 배포 생성물 (TASK-00000011, repository-architecture.md 7절)
+src/.build/
+src/dist/
+*.p8
+*.jks
+*.keystore
+key.properties
+# 운영 생성물 (TASK-00000012) : 개발 PC 운영 기록 사본, Backup 개인 Key (Offline 보관, 저장소에 두지 않는다)
+src/.ops-log/
+*.agekey

@@ -1,0 +1,3 @@
+# Image·의존성 취약점 예외 목록 (CTRL-SUPPLY-001). build-package.ps1이 Image 점검 시 사용한다 (Trivy ignorefile 형식).
+# 한 줄에 하나 : <취약점 ID>  # 사유, 만료일(YYYY-MM-DD), 기록자
+# 만료일이 지난 항목은 지우고 다시 검토한다.
